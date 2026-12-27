@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { PullRequestContext } from '../src/lib/github/client';
+import { applyGitHubFacts } from '../src/lib/github/facts';
 import { matchesGlob, parseRepoConfig } from '../src/lib/github/repo-config';
 import { MODES } from '../src/lib/modes';
 
@@ -38,4 +40,14 @@ test('a sensitive path holds the change', () => {
   const run = MODES['pr-risk'].run({ touchesSensitivePath: true, hasTests: true });
   assert.ok(run.trace.some((r) => r.id === 'PR-REPO-001'));
   assert.equal(run.decision.headline, 'HOLD');
+});
+
+test('renaming a file out of a sensitive folder, or an incomplete list, still counts', () => {
+  const context = (files: object[], filesTruncated = false) =>
+    ({ files, filesTruncated, changedFiles: files.length, additions: 0, deletions: 0 }) as PullRequestContext;
+  const moved = context([{ filename: 'src/service.ts', previousFilename: 'src/billing/service.ts', status: 'renamed' }]);
+  assert.equal(applyGitHubFacts({}, moved, ['src/billing/**']).raw.touchesSensitivePath, true);
+  const partial = context([{ filename: 'src/a.ts', status: 'modified' }], true);
+  assert.equal(applyGitHubFacts({}, partial, ['src/billing/**']).raw.touchesSensitivePath, true);
+  assert.equal(applyGitHubFacts({}, partial).raw.touchesSensitivePath, undefined);
 });

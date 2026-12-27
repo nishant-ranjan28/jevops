@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
   score thresholds and mark sensitive paths (`PR-REPO-001`). PR risk v1.6.0.
+- Live PR review reads every changed file (up to GitHub's limit of 3000), not only the first 100.
 
 ### Added
 
@@ -24,7 +25,7 @@ All notable changes to this project are documented here. The format follows
 
 - Live PR review blocks a pull request whose added lines carry a recognisable credential (rule
   `PR-SEC-006`, PR risk v1.5.0), and redacts credentials from the text sent to a model provider.
-  Only the files GitHub returns a patch for, within the first 100, are scanned.
+  Only the files GitHub returns a patch for are scanned.
 
 ### Changed
 

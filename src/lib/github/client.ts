@@ -34,6 +34,8 @@ export class GitHubError extends Error {
 
 export interface PullRequestFile {
   filename: string;
+  /** Where a renamed file came from. */
+  previousFilename?: string;
   status: string;
   additions: number;
   deletions: number;
@@ -62,6 +64,8 @@ export interface PullRequestContext {
 }
 
 const FILE_PAGE_SIZE = 100;
+/** GitHub lists at most 3000 files for a pull request. */
+const MAX_FILE_PAGES = 30;
 
 /** Overridable for tests and GitHub Enterprise. Read per call, not at import. */
 const apiRoot = () => process.env.GITHUB_API_URL?.trim() || 'https://api.github.com';
@@ -169,6 +173,7 @@ interface RawPull {
 
 interface RawFile {
   filename?: string;
+  previous_filename?: string;
   status?: string;
   additions?: number;
   deletions?: number;
@@ -188,11 +193,18 @@ export async function fetchPullRequest(
     throw new GitHubError('unexpected', 'GitHub returned a pull request without a number.');
   }
 
-  const rawFiles = await json<RawFile[]>(
-    await request(`${base}/files?per_page=${FILE_PAGE_SIZE}`, signal),
-  );
-  const files: PullRequestFile[] = (Array.isArray(rawFiles) ? rawFiles : []).map((f) => ({
+  const rawFiles: RawFile[] = [];
+  for (let page = 1; page <= MAX_FILE_PAGES; page++) {
+    const batch = await json<RawFile[]>(
+      await request(`${base}/files?per_page=${FILE_PAGE_SIZE}${page > 1 ? `&page=${page}` : ''}`, signal),
+    );
+    if (!Array.isArray(batch)) break;
+    rawFiles.push(...batch);
+    if (batch.length < FILE_PAGE_SIZE) break;
+  }
+  const files: PullRequestFile[] = rawFiles.map((f) => ({
     filename: f.filename ?? 'unknown',
+    previousFilename: f.previous_filename,
     status: f.status ?? 'modified',
     additions: f.additions ?? 0,
     deletions: f.deletions ?? 0,
