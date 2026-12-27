@@ -121,6 +121,7 @@ function prFactRows(f: PrRiskFacts): FactRow[] {
     row('hasSchemaChange', 'Schema change', yn(f.hasSchemaChange)),
     row('touchesAuthOrCrypto', 'Auth / crypto', yn(f.touchesAuthOrCrypto)),
     row('addressesSecurityIssue', 'Security fix', yn(f.addressesSecurityIssue)),
+    row('addsSecret', 'Secret in diff', yn(f.addsSecret)),
     row('touchesPaymentFlow', 'Payment flow', yn(f.touchesPaymentFlow)),
     row('handlesPII', 'Handles PII', yn(f.handlesPII)),
     row('addsOrUpdatesDependencies', 'Dependency change', yn(f.addsOrUpdatesDependencies)),

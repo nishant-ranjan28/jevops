@@ -1,6 +1,7 @@
 import type { FactCorrection } from '../types';
 import type { PullRequestContext } from './client';
 import { PATH } from './paths';
+import { filesAddingSecrets } from './secrets';
 
 const INLINE_RUST_TEST = /^\+\s*#\[(cfg\(test\)|(tokio::)?test)\]/m;
 
@@ -40,6 +41,8 @@ export function applyGitHubFacts(
   if (any(PATH.payment)) set('touchesPaymentFlow', true);
   if (any(PATH.migration)) set('hasDatabaseMigration', true);
   if (any(PATH.dependency)) set('addsOrUpdatesDependencies', true);
+
+  if (filesAddingSecrets(pr.files).length) set('addsSecret', true);
 
   // A deleted test is not a test. With a partial file list, or tests written
   // inside the source file (Rust), "no test file seen" proves nothing.
