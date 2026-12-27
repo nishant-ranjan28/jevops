@@ -425,6 +425,9 @@ export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = 
     if (has(ev, 'contract-change')) requiredActions.push('Notify downstream consumers of the contract change');
     if (has(ev, 'dependency-audit')) requiredActions.push('Run a dependency audit on the new package set');
     if (has(ev, 'perf-watch')) requiredActions.push('Capture a performance baseline before and after rollout');
+    if (ev.fired.some((r) => r.id === 'PR-PROC-003')) {
+      requiredActions.push('Confirm tests, migration, auth and payment impact before merging');
+    }
     if (requiredActions.length === 0) requiredActions.push('Standard single-reviewer merge — no extra gates');
 
     return {

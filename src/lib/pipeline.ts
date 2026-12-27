@@ -450,9 +450,13 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
   // The one real write: a PR comment, opt-in and allowlisted. Everything else
   // in the actions panel is what the application would execute.
   if (mode === 'pr-risk' && prRef && pullRequest) {
+    // A provider outage must not overwrite an earlier live review with a keyword guess.
+    const degraded = meta.source === 'mock' && attempts.some((a) => a.status === 'failed');
     actions = [
       ...actions,
-      await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta }, signal),
+      degraded
+        ? { id: 'pr-comment', title: 'Post decision as a PR comment', status: 'skipped', detail: 'Every configured model failed; the mock result is not posted' }
+        : await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta }, signal),
     ];
   }
   const commentMs = since(actStart);

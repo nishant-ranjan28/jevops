@@ -566,6 +566,8 @@ test('a critical fact the model declares unknown holds the change, even in a val
   const { PR_RISK_FACT_DEFAULTS } = await import('../src/lib/jev/policies/pr-risk');
   const { MODES } = await import('../src/lib/modes');
   const facts = { ...PR_RISK_FACT_DEFAULTS, hasTests: true, unknowns: ['hasTests'] };
-  assert.equal(MODES['pr-risk'].run(facts).decision.headline, 'HOLD');
+  const held = MODES['pr-risk'].run(facts).decision;
+  assert.equal(held.headline, 'HOLD');
+  assert.deepEqual(held.requiredActions, ['Confirm tests, migration, auth and payment impact before merging']);
   assert.equal(MODES['pr-risk'].run({ ...facts, unknowns: [] }).decision.headline, 'SHIP');
 });

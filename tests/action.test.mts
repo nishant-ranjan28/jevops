@@ -258,3 +258,10 @@ test('every configured model failing still fails the check', async () => {
   const report = await runAction('acme/payments#412', 'never');
   assert.equal(report.exitCode, 1);
 });
+
+test('a fallback to the mock never writes a PR comment', async () => {
+  inActions();
+  brokenPrimary();
+  await runAction('acme/payments#412', 'never');
+  assert.equal(writes().length, 0);
+});
