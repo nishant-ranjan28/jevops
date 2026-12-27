@@ -118,7 +118,7 @@ export async function runAction(pullRequest: string, failOn: string, signal?: Ab
   if (errors.length && result.meta.source === 'mock') return fail(errors.join(' · '));
   messages.push(...errors.map((text) => ({ level: 'warning' as const, text })));
 
-  const { decision, trace, divergence, meta, corrections } = result;
+  const { decision, trace, divergence, meta, corrections, repoConfig } = result;
   const comment = result.actions.find((a) => a.id === 'pr-comment');
   const commentUrl = typeof comment?.payload?.url === 'string' ? comment.payload.url : '';
 
@@ -151,7 +151,7 @@ export async function runAction(pullRequest: string, failOn: string, signal?: Ab
   const summary = [
     `Reviewed ${link}. Decision ${posted}.`,
     '',
-    formatPrComment({ pullRequest: result.pullRequest, decision, trace, divergence, meta, corrections }),
+    formatPrComment({ pullRequest: result.pullRequest, decision, trace, divergence, meta, corrections, repoConfig }),
   ].join('\n');
 
   return {

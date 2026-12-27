@@ -3,8 +3,9 @@ import { decisionConfidence } from './jev/engine';
 import { mergeValidation, parseFields, type ValidationReport } from './jev/parse';
 import { computeDivergence } from './divergence';
 import { mockExplain } from './explain';
-import { fetchPullRequest, GitHubError, upsertPullRequestComment, type PullRequestContext } from './github/client';
+import { fetchPullRequest, fetchRepoFile, GitHubError, upsertPullRequestComment, type PullRequestContext } from './github/client';
 import { applyGitHubFacts } from './github/facts';
+import { parseRepoConfig, REPO_CONFIG_PATH, type RepoConfig } from './github/repo-config';
 import { formatPrComment, prCommentSetting } from './github/comment';
 import { buildPullRequestPrompt, toSummary } from './github/summarize';
 import { parsePullRequestUrl, type PullRequestRef } from './github/url';
@@ -190,6 +191,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
   let pullRequest: PullRequestSummary | null = null;
   let prRef: PullRequestRef | null = null;
   let prContext: PullRequestContext | null = null;
+  let repoConfig: RepoConfig | undefined;
   let fetchMs: number | undefined;
 
   const { chain } = resolveProviderChain(providerOverride, modelOverride);
@@ -228,6 +230,10 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
 
     try {
       const context = await fetchPullRequest(parsed.ref, signal);
+      if (mode === 'pr-risk') {
+        const file = await fetchRepoFile(parsed.ref, REPO_CONFIG_PATH, context.baseBranch, signal);
+        if (file !== null) repoConfig = parseRepoConfig(file);
+      }
       prRef = parsed.ref;
       prContext = context;
       pullRequest = toSummary(context);
@@ -247,7 +253,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
       const message =
         error instanceof GitHubError
           ? error.userMessage
-          : `Failed to fetch the pull request: ${(error as Error).message}`;
+          : `Failed to prepare the pull request: ${(error as Error).message}`;
       yield {
         type: 'stage',
         stage: 'fetch',
@@ -403,9 +409,9 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
   // Applied after the retry decision, so a miscount never costs a second model call.
   const { raw, corrections } =
     mode === 'pr-risk' && prContext
-      ? applyGitHubFacts(extraction.raw, prContext)
+      ? applyGitHubFacts(extraction.raw, prContext, repoConfig?.sensitivePaths)
       : { raw: extraction.raw, corrections: [] };
-  const run = definition.run(raw);
+  const run = definition.run(raw, repoConfig);
   const validation = mergeValidation(extraction.validation, run.validation, 'facts');
 
   yield {
@@ -465,7 +471,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
       ...actions,
       degraded
         ? { id: 'pr-comment', title: 'Post decision as a PR comment', status: 'skipped', detail: 'Every configured model failed; the mock result is not posted' }
-        : await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta, corrections }, signal),
+        : await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta, corrections, repoConfig: Boolean(repoConfig) }, signal),
     ];
   }
   const commentMs = since(actStart);
@@ -555,6 +561,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
     rawFacts: run.rawFacts,
     unknowns: run.unknowns,
     corrections,
+    repoConfig: Boolean(repoConfig),
     validation,
     extractionConfidence: extraction.extractionConfidence,
     decisionConfidence: confidence,
