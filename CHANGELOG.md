@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Dockerfile and `docker compose up` quickstart (#17).
 - `npm run backtest -- owner/repo 20` reports what the policy would have said about recently merged
   pull requests, without writing anything.
 - Copy a decision trace as Markdown or JSON from the trace drawer (#22).

@@ -1,0 +1,9 @@
+services:
+  jevops:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      # Optional: with no keys the app runs on the deterministic mock.
+      - path: .env.local
+        required: false
