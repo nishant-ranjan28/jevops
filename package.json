@@ -30,7 +30,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "NODE_USE_ENV_PROXY=1 node --import ./tests/register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mts\"",
-    "backtest": "NODE_USE_ENV_PROXY=1 node --import ./tests/register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=DEP0205 scripts/backtest.mts",
+    "backtest": "NODE_USE_ENV_PROXY=1 node --import ./tests/register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=DEP0205 --env-file-if-exists=.env.local scripts/backtest.mts",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
