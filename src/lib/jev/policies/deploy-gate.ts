@@ -274,6 +274,13 @@ export const deployGateRules: readonly JevRule<DeployGateFacts, DeployGateFlag>[
     flags: ['canary-only'],
     when: (f) => f.unknowns.length >= 3,
   },
+  {
+    id: 'DEP-PROC-002',
+    label: 'No health signal at all: no error rate, health checks or canary result',
+    category: 'process',
+    flags: ['hold'],
+    when: (f) => f.errorRatePct == null && f.failedHealthChecks == null && f.canaryStatus === 'unknown',
+  },
 ];
 
 /* --------------------------------------------------------------- decision */
@@ -321,7 +328,7 @@ function deployVeto(ev: JevEvaluation<DeployGateFlag>): Veto | null {
 
 export const deployGatePolicy: JevPolicy<DeployGateFacts, DeployGateFlag, DeployGateDecision> = {
   id: 'jev.deploy-gate',
-  version: '1.3.0',
+  version: '1.4.0',
   title: 'Deployment Gate Policy',
   rules: deployGateRules,
   derive(facts, ev) {
@@ -353,6 +360,9 @@ export const deployGatePolicy: JevPolicy<DeployGateFacts, DeployGateFlag, Deploy
     }
     if (has(ev, 'page')) requiredActions.push('Page the service on-call engineer');
     if (gate === 'HOLD') requiredActions.push('Hold the rollout at its current traffic split');
+    if (ev.fired.some((r) => r.id === 'DEP-PROC-002')) {
+      requiredActions.push('Report the error rate, health checks or canary result before proceeding');
+    }
     if (gate === 'ALLOW_CANARY') requiredActions.push(`Cap traffic at ${maxTrafficPct}% and soak for ${monitoringWindowMinutes} minutes`);
     if (has(ev, 'freeze-violation')) requiredActions.push('Obtain a documented change-freeze exception before proceeding');
     if (has(ev, 'observability-gap')) requiredActions.push('Add error-rate and latency alerting before widening traffic');
