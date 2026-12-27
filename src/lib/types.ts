@@ -159,6 +159,8 @@ export interface AnalysisResult {
   rawFacts: Record<string, unknown>;
   unknowns: string[];
   corrections: FactCorrection[];
+  /** True when the reviewed repository's `.jevops.json` shaped the decision. */
+  repoConfig: boolean;
   validation: ValidationReport;
   extractionConfidence: number;
   decisionConfidence: number;

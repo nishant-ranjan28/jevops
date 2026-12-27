@@ -49,6 +49,7 @@ export interface PrCommentInput {
   divergence: Divergence;
   meta: Pick<AnalysisMeta, 'source' | 'servedBy' | 'model'>;
   corrections?: FactCorrection[];
+  repoConfig?: boolean;
 }
 
 // Backslashes first, so an input "\|" cannot turn our escape into "\\|" (a
@@ -61,7 +62,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
  * decision always renders the same text (no timestamps, no model prose), and
  * it says plainly that the policy decided, not the model.
  */
-export function formatPrComment({ decision, trace, divergence, meta, corrections = [] }: PrCommentInput): string {
+export function formatPrComment({ decision, trace, divergence, meta, corrections = [], repoConfig }: PrCommentInput): string {
   const lines: string[] = [JEVOPS_COMMENT_MARKER];
 
   lines.push(
@@ -71,6 +72,8 @@ export function formatPrComment({ decision, trace, divergence, meta, corrections
     '',
     'This decision was computed by the policy from the extracted facts, not by the model. The same facts always produce the same decision.',
   );
+
+  if (repoConfig) lines.push('', 'This repository’s `.jevops.json` (base branch) adjusted the policy.');
 
   if (decision.veto) {
     lines.push(

@@ -1,6 +1,7 @@
 import type { FactCorrection } from '../types';
 import type { PullRequestContext } from './client';
 import { PATH } from './paths';
+import { matchesGlob } from './repo-config';
 import { filesAddingSecrets } from './secrets';
 
 const INLINE_RUST_TEST = /^\+\s*#\[(cfg\(test\)|(tokio::)?test)\]/m;
@@ -16,12 +17,15 @@ const INLINE_RUST_TEST = /^\+\s*#\[(cfg\(test\)|(tokio::)?test)\]/m;
 export function applyGitHubFacts(
   raw: Record<string, unknown>,
   pr: PullRequestContext,
+  sensitivePaths: string[] = [],
 ): { raw: Record<string, unknown>; corrections: FactCorrection[] } {
   const out: Record<string, unknown> = { ...raw };
   const corrections: FactCorrection[] = [];
   const settled = new Set<string>();
   const complete = !pr.filesTruncated;
-  const any = (pattern: RegExp) => pr.files.some((f) => pattern.test(f.filename));
+  // A rename counts on both sides, so moving a file does not take it out of a gate.
+  const paths = pr.files.flatMap((f) => (f.previousFilename ? [f.filename, f.previousFilename] : [f.filename]));
+  const any = (pattern: RegExp) => paths.some((path) => pattern.test(path));
 
   const set = (field: string, value: unknown) => {
     settled.add(field);
@@ -43,6 +47,10 @@ export function applyGitHubFacts(
   if (any(PATH.dependency)) set('addsOrUpdatesDependencies', true);
 
   if (filesAddingSecrets(pr.files).length) set('addsSecret', true);
+  // Files that could not be listed might be sensitive ones, so an incomplete list is held.
+  if (sensitivePaths.length && (!complete || paths.some((path) => sensitivePaths.some((g) => matchesGlob(path, g))))) {
+    set('touchesSensitivePath', true);
+  }
 
   // A deleted test is not a test. With a partial file list, or tests written
   // inside the source file (Rust), "no test file seen" proves nothing.
