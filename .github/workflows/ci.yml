@@ -34,3 +34,17 @@ jobs:
           # Raises the GitHub API quota for the real-PR integration test.
           GITHUB_TOKEN: ${{ github.token }}
       - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach
+      - run: curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/status
+      - name: The image runs as a non-root user and stays under 300 MB
+        run: |
+          test "$(docker compose exec -T jevops id -u)" != 0
+          size=$(docker image inspect "$(docker compose images -q jevops)" --format '{{.Size}}')
+          echo "image bytes: $size"
+          test "$size" -lt 300000000
