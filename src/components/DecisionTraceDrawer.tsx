@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { traceToJson, traceToMarkdown } from '@/lib/trace-export';
 import type { FiredRule } from '@/lib/jev/engine';
 import type { ValidationReport } from '@/lib/jev/parse';
 import {
@@ -69,6 +70,21 @@ export function DecisionTraceDrawer({
   divergence: Divergence;
   actions: ExecutedAction[];
 }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  /** Shown selected when the clipboard is unavailable, so it can be copied by hand. */
+  const [manual, setManual] = useState<string | null>(null);
+
+  const copy = async (label: string, text: string) => {
+    setManual(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(label);
+    } catch {
+      setCopied(null);
+      setManual(text);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -110,6 +126,23 @@ export function DecisionTraceDrawer({
               {decision.policyId} v{decision.policyVersion} · {meta ? meta.source.toUpperCase() : '—'} model
             </p>
           </div>
+          <div className="ml-auto flex items-center gap-2 pr-2">
+            {(
+              [
+                ['Markdown', traceToMarkdown],
+                ['JSON', traceToJson],
+              ] as const
+            ).map(([label, format]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => void copy(label, format({ decision, trace, llm, divergence }))}
+                className="border-line text-muted hover:text-ink mono rounded-md border px-2 py-1 text-[10px] tracking-[0.1em] uppercase transition-colors"
+              >
+                {copied === label ? 'Copied' : `Copy ${label}`}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -118,6 +151,17 @@ export function DecisionTraceDrawer({
             Esc
           </button>
         </header>
+
+        {manual ? (
+          <textarea
+            readOnly
+            autoFocus
+            aria-label="Decision trace to copy"
+            value={manual}
+            onFocus={(event) => event.target.select()}
+            className="hairline mono text-muted h-32 border-b bg-transparent px-4 py-2 text-[11px]"
+          />
+        ) : null}
 
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <ol>

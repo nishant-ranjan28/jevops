@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Copy a decision trace as Markdown or JSON from the trace drawer (#22).
 - Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
   score thresholds and mark sensitive paths (`PR-REPO-001`). PR risk v1.6.0.
 - Live PR review reads every changed file (up to GitHub's limit of 3000), not only the first 100.
