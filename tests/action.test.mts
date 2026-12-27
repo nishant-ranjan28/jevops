@@ -81,6 +81,8 @@ beforeEach(() => {
     'OPENROUTER_API_KEY',
     'GROQ_API_KEY',
     'OLLAMA_MODEL',
+    'OPENROUTER_BASE_URL',
+    'GROQ_BASE_URL',
   ]) {
     delete process.env[name];
   }
@@ -225,4 +227,34 @@ test('a pull request that cannot be fetched fails the check', async () => {
   assert.equal(report.summary, '');
   assert.equal(report.messages.at(-1)?.level, 'error');
   assert.equal(writes().length, 0);
+});
+
+/** OpenRouter points at a closed port, so it always fails. */
+function brokenPrimary() {
+  process.env.OPENROUTER_API_KEY = 'or-key';
+  process.env.OPENROUTER_BASE_URL = 'http://127.0.0.1:1';
+}
+
+test('a failed provider with a healthy backup is a warning, not a failed check', async () => {
+  const model = createServer((_req, res) => res.end(JSON.stringify({ choices: [{ message: { content: '{}' } }] })));
+  await new Promise<void>((resolve) => model.listen(0, '127.0.0.1', resolve));
+  try {
+    inActions({ JEVOPS_INPUT_COMMENT: 'false' });
+    brokenPrimary();
+    process.env.GROQ_API_KEY = 'groq-key';
+    process.env.GROQ_BASE_URL = `http://127.0.0.1:${(model.address() as { port: number }).port}`;
+    const report = await runAction('acme/payments#412', 'never');
+    assert.equal(report.exitCode, 0);
+    assert.equal(report.outputs.source, 'live');
+    assert.ok(report.messages.some((m) => m.level === 'warning' && /openrouter extraction failed/.test(m.text)));
+  } finally {
+    model.close();
+  }
+});
+
+test('every configured model failing still fails the check', async () => {
+  inActions({ JEVOPS_INPUT_COMMENT: 'false' });
+  brokenPrimary();
+  const report = await runAction('acme/payments#412', 'never');
+  assert.equal(report.exitCode, 1);
 });

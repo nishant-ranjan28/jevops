@@ -104,6 +104,9 @@ export const PR_RISK_THRESHOLDS = {
 
 const T = PR_RISK_THRESHOLDS;
 
+/** Unresolved, any of these means the change was not really assessed. */
+const CRITICAL_FACTS = ['hasTests', 'hasDatabaseMigration', 'touchesAuthOrCrypto', 'touchesPaymentFlow'];
+
 const churn = (f: PrRiskFacts) => (f.linesAdded ?? 0) + (f.linesRemoved ?? 0);
 
 /** Documentation and test-only changes carry no product-code test obligation. */
@@ -303,6 +306,13 @@ export const prRiskRules: readonly JevRule<PrRiskFacts, PrRiskFlag>[] = [
     when: (f) => f.unknowns.length >= 3,
   },
   {
+    id: 'PR-PROC-003',
+    label: 'Critical facts (tests, migration, auth, payments) could not be determined',
+    category: 'process',
+    flags: ['hold'],
+    when: (f) => f.unknowns.some((u) => CRITICAL_FACTS.includes(u)),
+  },
+  {
     id: 'PR-PROC-002',
     label: 'Documentation or test-only change',
     category: 'process',
@@ -395,7 +405,7 @@ const STANCE_BY_RELEASE: Record<ReleaseRecommendation, Stance> = {
 
 export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = {
   id: 'jev.pr-risk',
-  version: '1.3.0',
+  version: '1.4.0',
   title: 'Pull Request Risk Policy',
   rules: prRiskRules,
   derive(facts, ev) {

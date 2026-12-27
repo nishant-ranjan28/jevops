@@ -274,6 +274,13 @@ export const deployGateRules: readonly JevRule<DeployGateFacts, DeployGateFlag>[
     flags: ['canary-only'],
     when: (f) => f.unknowns.length >= 3,
   },
+  {
+    id: 'DEP-PROC-002',
+    label: 'No health signal at all: no error rate, health checks or canary result',
+    category: 'process',
+    flags: ['hold'],
+    when: (f) => f.errorRatePct == null && f.failedHealthChecks == null && f.canaryStatus === 'unknown',
+  },
 ];
 
 /* --------------------------------------------------------------- decision */
@@ -321,7 +328,7 @@ function deployVeto(ev: JevEvaluation<DeployGateFlag>): Veto | null {
 
 export const deployGatePolicy: JevPolicy<DeployGateFacts, DeployGateFlag, DeployGateDecision> = {
   id: 'jev.deploy-gate',
-  version: '1.3.0',
+  version: '1.4.0',
   title: 'Deployment Gate Policy',
   rules: deployGateRules,
   derive(facts, ev) {
