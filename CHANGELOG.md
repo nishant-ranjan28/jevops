@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Bug triage rules, weights, thresholds and vetoes load from validated JSON (#48).
+
+### Also
+
+- Demo scenarios have keyboard shortcuts 1-5 (#49).
+- Patched vulnerable framework and lint dependencies (#50).
+
 ### Changed
 
 - Actions the app only simulates now show as `planned`, not `executed` or `queued`. Only the pull
