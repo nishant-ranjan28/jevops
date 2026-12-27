@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Live PR review takes file and line counts, tests and docs-only status from GitHub's file list
+  instead of from the model. Auth, payment, migration and dependency paths can raise a flag but
+  never lower one. Each correction is shown in the cockpit and the PR comment.
+
 ### Fixed
 
 - PR risk and deployment gate passed (`SHIP` / `ALLOW`) when the model returned nothing usable.

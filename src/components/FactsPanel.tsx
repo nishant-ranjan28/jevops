@@ -1,17 +1,19 @@
 'use client';
 
 import type { ValidationReport } from '@/lib/jev/parse';
-import type { FactRow } from '@/lib/types';
+import type { FactCorrection, FactRow } from '@/lib/types';
 import { Panel, PanelHeader, Pill } from './primitives';
 
 export function FactsPanel({
   facts,
   unknowns,
   validation,
+  corrections,
 }: {
   facts: FactRow[];
   unknowns: string[];
   validation: ValidationReport | null;
+  corrections: FactCorrection[];
 }) {
   const known = facts.filter((f) => f.known).length;
   const repairs = validation?.repairs ?? [];
@@ -56,6 +58,21 @@ export function FactsPanel({
               <li key={repair.field} className="mono text-[11px] text-muted">
                 <span className="text-bad">{repair.field}</span>: {repair.received} → policy default{' '}
                 <span className="text-dim">({repair.reason})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {corrections.length > 0 ? (
+        <div className="hairline border-t px-4 py-3">
+          <p className="mono text-warn text-[10px] tracking-[0.14em] uppercase">
+            Corrected from GitHub data
+          </p>
+          <ul className="mt-1.5 space-y-1">
+            {corrections.map((c) => (
+              <li key={c.field} className="mono text-[11px] text-muted">
+                <span className="text-warn">{c.field}</span>: model said {c.model}, GitHub shows {c.github}
               </li>
             ))}
           </ul>
