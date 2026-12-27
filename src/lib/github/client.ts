@@ -222,6 +222,28 @@ export async function fetchPullRequest(
   };
 }
 
+/** A file's text at a branch, or null when the repository does not have it. */
+export async function fetchRepoFile(
+  ref: PullRequestRef,
+  path: string,
+  branch: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const repo = `${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
+  try {
+    const file = await json<{ content?: string; encoding?: string }>(
+      await request(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`, signal),
+    );
+    if (file.encoding !== 'base64' || typeof file.content !== 'string') {
+      throw new GitHubError('unexpected', `GitHub did not return the contents of ${path}.`);
+    }
+    return Buffer.from(file.content, 'base64').toString('utf8');
+  } catch (error) {
+    if (error instanceof GitHubError && error.kind === 'not-found') return null;
+    throw error;
+  }
+}
+
 /* ------------------------------------------------------------ PR comment */
 
 /** Marks the comment JevOps owns on a pull request, so a re-run edits it instead of adding another. */

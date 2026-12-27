@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
+  score thresholds and mark sensitive paths (`PR-REPO-001`). PR risk v1.6.0.
+
+### Added
+
 - Bug triage rules, weights, thresholds and vetoes load from validated JSON (#48).
 
 ### Also

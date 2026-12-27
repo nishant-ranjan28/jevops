@@ -107,6 +107,23 @@ the facts. If the model's structured output fails Zod validation, JevOps retries
 correction naming the exact fields that were rejected, and keeps whichever attempt validated
 more cleanly. Anything still invalid is replaced with the policy default and shown as a repair.
 
+### Per-repository policy
+
+A live review and the GitHub Action read `.jevops.json` from the pull request's **base** branch,
+so a change cannot loosen the rules that judge it. Every key is optional.
+
+```json
+{
+  "sensitivePaths": ["src/billing/**", "**/*.sql"],
+  "thresholds": { "blockScore": 70, "holdScore": 50 },
+  "disabledRules": ["PR-SIZE-002"]
+}
+```
+
+`sensitivePaths` holds a change for security review (`*` stays within a folder, `**` crosses
+them). The thresholds are `blockScore`, `holdScore`, `stagedRolloutScore` and `featureFlagScore`.
+An invalid file fails the review rather than being ignored.
+
 ### Posting the decision as a PR comment (opt-in)
 
 A self-hosted JevOps can post its decision on the reviewed pull request: the verdict, the

@@ -22,6 +22,8 @@ let githubHeaders: Record<string, string> = {};
 let githubBody: unknown = null;
 let githubFiles: unknown = null;
 let githubCalls: string[] = [];
+/** The base branch's .jevops.json, when the repository has one. */
+let repoConfig: string | null = null;
 
 /** Per-test control over the fake model. */
 let extractionResponse: string | null = null;
@@ -110,6 +112,11 @@ before(async () => {
       res.end(JSON.stringify({ message: 'nope' }));
       return;
     }
+    if ((req.url ?? '').includes('/contents/')) {
+      res.writeHead(repoConfig === null ? 404 : 200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(repoConfig === null ? {} : { encoding: 'base64', content: Buffer.from(repoConfig).toString('base64') }));
+      return;
+    }
     const payload = (req.url ?? '').includes('/files') ? (githubFiles ?? FILES) : (githubBody ?? PULL);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(payload));
@@ -164,6 +171,7 @@ after(async () => {
 
 beforeEach(() => {
   githubStatus = 200;
+  repoConfig = null;
   githubHeaders = {};
   githubBody = null;
   githubFiles = null;
@@ -215,7 +223,7 @@ test('a live PR review runs fetch → LLM → schema → Jev → action → expl
     .map((e) => e.stage);
   assert.deepEqual(done, ['fetch', 'analyze', 'facts', 'decide', 'act', 'explain']);
 
-  assert.equal(githubCalls.length, 2, 'the PR and its files are fetched');
+  assert.equal(githubCalls.length, 3, 'the PR and its files are fetched');
   assert.match(githubCalls[0], /^\/repos\/acme\/payments\/pulls\/412$/);
   assert.match(githubCalls[1], /^\/repos\/acme\/payments\/pulls\/412\/files\?per_page=100$/);
 
@@ -446,4 +454,21 @@ test('a filename containing "index" is not read as a database schema change', as
     !result.trace.some((r) => r.id === 'PR-DATA-002'),
     'the rollback-safety rule must not fire on a URL parsing fix',
   );
+});
+
+test("the base branch's .jevops.json shapes the decision, and a broken one stops the run", async () => {
+  repoConfig = '{"sensitivePaths":["**"]}';
+  let result: AnalysisResult | undefined;
+  for await (const event of runAnalysis({ mode: 'pr-risk', input: '', prUrl: PR_URL })) {
+    if (event.type === 'result') result = event.result;
+  }
+  assert.equal(result?.repoConfig, true);
+  assert.ok(result?.trace.some((r) => r.id === 'PR-REPO-001'));
+  assert.ok(githubCalls.some((c) => c.includes('/contents/.jevops.json?ref=main')));
+
+  repoConfig = '{"thresholds":{"blockScore":"high"}}';
+  const events: AnalysisEvent[] = [];
+  for await (const event of runAnalysis({ mode: 'pr-risk', input: '', prUrl: PR_URL })) events.push(event);
+  assert.ok(!events.some((e) => e.type === 'decision'));
+  assert.ok(events.some((e) => e.type === 'error' && /\.jevops\.json: thresholds\.blockScore/.test(e.message)));
 });

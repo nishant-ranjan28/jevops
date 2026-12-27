@@ -1,3 +1,4 @@
+import type { RepoConfig } from './github/repo-config';
 import type { FiredRule } from './jev/engine';
 import { parseFields, type ValidationReport } from './jev/parse';
 import {
@@ -66,7 +67,8 @@ export interface ModeDefinition {
   schemaHint: string;
   extractionGuidance: string;
   samples: ModeSample[];
-  run: (raw: unknown) => ModeRun;
+  /** `config` is the reviewed repository's settings; only PR risk reads it. */
+  run: (raw: unknown, config?: RepoConfig) => ModeRun;
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -122,6 +124,7 @@ function prFactRows(f: PrRiskFacts): FactRow[] {
     row('touchesAuthOrCrypto', 'Auth / crypto', yn(f.touchesAuthOrCrypto)),
     row('addressesSecurityIssue', 'Security fix', yn(f.addressesSecurityIssue)),
     row('addsSecret', 'Secret in diff', yn(f.addsSecret)),
+    row('touchesSensitivePath', 'Sensitive path', yn(f.touchesSensitivePath)),
     row('touchesPaymentFlow', 'Payment flow', yn(f.touchesPaymentFlow)),
     row('handlesPII', 'Handles PII', yn(f.handlesPII)),
     row('addsOrUpdatesDependencies', 'Dependency change', yn(f.addsOrUpdatesDependencies)),
@@ -454,14 +457,14 @@ Shared library used by every service.`,
 1 file changed, +6 / -6. Documentation only, no code paths touched. Easily reverted.`,
       },
     ],
-    run: (raw) => {
+    run: (raw, config) => {
       const validateStart = performance.now();
       const { value: facts, validation } = parseFields(prRiskFactsSchema, PR_RISK_FACT_DEFAULTS, raw);
       markRepaired(facts, validation);
       const validateMs = since(validateStart);
 
       const decideStart = performance.now();
-      const { ev, detail, decision } = runPrRiskPolicy(facts);
+      const { ev, detail, decision } = runPrRiskPolicy(facts, config);
       const decideMs = since(decideStart);
 
       const actStart = performance.now();

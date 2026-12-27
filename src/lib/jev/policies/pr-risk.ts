@@ -29,6 +29,7 @@ export const prRiskFactsSchema = z.object({
   addressesSecurityIssue: z.boolean(),
   // Set from the diff, never asked of the model, so its absence is not a repair.
   addsSecret: z.boolean().default(false),
+  touchesSensitivePath: z.boolean().default(false),
   touchesPaymentFlow: z.boolean(),
   handlesPII: z.boolean(),
   addsOrUpdatesDependencies: z.boolean(),
@@ -57,6 +58,7 @@ export const PR_RISK_FACT_DEFAULTS: PrRiskFacts = {
   touchesAuthOrCrypto: false,
   addressesSecurityIssue: false,
   addsSecret: false,
+  touchesSensitivePath: false,
   touchesPaymentFlow: false,
   handlesPII: false,
   addsOrUpdatesDependencies: false,
@@ -169,6 +171,14 @@ export const prRiskRules: readonly JevRule<PrRiskFacts, PrRiskFlag>[] = [
     weight: 40,
     flags: ['secret', 'security-review'],
     when: (f) => f.addsSecret,
+  },
+  {
+    id: 'PR-REPO-001',
+    label: 'Touches a path this repository marks as sensitive',
+    category: 'security',
+    weight: 15,
+    flags: ['security-review', 'hold'],
+    when: (f) => f.touchesSensitivePath,
   },
   {
     id: 'PR-DATA-001',
@@ -338,6 +348,7 @@ export const prRiskRules: readonly JevRule<PrRiskFacts, PrRiskFlag>[] = [
 
 export type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
 export type RegressionRisk = 'LOW' | 'MODERATE' | 'HIGH';
+export type Thresholds = Record<keyof typeof PR_RISK_THRESHOLDS, number>;
 export type ReleaseRecommendation =
   | 'SHIP'
   | 'SHIP_BEHIND_FLAG'
@@ -358,14 +369,14 @@ export interface PrRiskDecision {
   veto: Veto | null;
 }
 
-function riskLevel(score: number): RiskLevel {
+function riskLevel(score: number, T: Thresholds): RiskLevel {
   if (score >= T.criticalScore) return 'CRITICAL';
   if (score >= T.highScore) return 'HIGH';
   if (score >= T.moderateScore) return 'MODERATE';
   return 'LOW';
 }
 
-function regressionRisk(score: number, ev: JevEvaluation<PrRiskFlag>): RegressionRisk {
+function regressionRisk(score: number, ev: JevEvaluation<PrRiskFlag>, T: Thresholds): RegressionRisk {
   const amplifiers = anyOf(ev, 'no-tests', 'wide-blast', 'migration', 'contract-change');
   if (score >= T.highScore && amplifiers) return 'HIGH';
   if (score >= T.moderateScore || amplifiers) return 'MODERATE';
@@ -375,6 +386,7 @@ function regressionRisk(score: number, ev: JevEvaluation<PrRiskFlag>): Regressio
 function releaseRecommendation(
   score: number,
   ev: JevEvaluation<PrRiskFlag>,
+  T: Thresholds,
 ): ReleaseRecommendation {
   const unsafeMigration = has(ev, 'rollback-unsafe') && has(ev, 'migration') && has(ev, 'no-tests');
   if (score >= T.blockScore || unsafeMigration || has(ev, 'secret')) return 'BLOCK';
@@ -388,7 +400,7 @@ function releaseRecommendation(
  * A veto is a condition that decides the outcome by itself, independent of the
  * aggregate score. Surfacing it by name is the whole argument for this layer.
  */
-function prVeto(ev: JevEvaluation<PrRiskFlag>): Veto | null {
+function prVeto(ev: JevEvaluation<PrRiskFlag>, T: Thresholds): Veto | null {
   if (has(ev, 'secret')) {
     return {
       ruleId: 'PR-SEC-006',
@@ -424,12 +436,15 @@ const STANCE_BY_RELEASE: Record<ReleaseRecommendation, Stance> = {
 
 export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = {
   id: 'jev.pr-risk',
-  version: '1.5.0',
+  version: '1.6.0',
   title: 'Pull Request Risk Policy',
   rules: prRiskRules,
-  derive(facts, ev) {
+  derive: (facts, ev) => derivePrRisk(facts, ev, T),
+};
+
+function derivePrRisk(facts: PrRiskFacts, ev: JevEvaluation<PrRiskFlag>, T: Thresholds): PrRiskDecision {
     const score = ev.score;
-    const release = releaseRecommendation(score, ev);
+    const release = releaseRecommendation(score, ev, T);
     const securityReviewRequired = has(ev, 'security-review');
     const manualQaRequired = has(ev, 'manual-qa') || score >= T.highScore;
     const e2eRequired = has(ev, 'e2e') || score >= T.autoE2eScore;
@@ -452,18 +467,17 @@ export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = 
 
     return {
       riskScore: score,
-      riskLevel: riskLevel(score),
-      regressionRisk: regressionRisk(score, ev),
+      riskLevel: riskLevel(score, T),
+      regressionRisk: regressionRisk(score, ev, T),
       manualQaRequired,
       e2eRequired,
       securityReviewRequired,
       releaseRecommendation: release,
       requiredReviewers: 1 + (securityReviewRequired ? 1 : 0) + (score >= T.holdScore ? 1 : 0),
       requiredActions,
-      veto: prVeto(ev),
+      veto: prVeto(ev, T),
     };
-  },
-};
+}
 
 const toneForRisk = (level: RiskLevel): DecisionField['tone'] =>
   level === 'CRITICAL' ? 'bad' : level === 'HIGH' ? 'warn' : level === 'MODERATE' ? 'neutral' : 'good';
@@ -512,8 +526,12 @@ export function presentPrRisk(d: PrRiskDecision, ev: JevEvaluation<PrRiskFlag>):
   };
 }
 
-export function runPrRiskPolicy(facts: PrRiskFacts) {
-  const ev = evaluate(prRiskPolicy.rules, facts);
-  const detail = prRiskPolicy.derive(facts, ev);
+export function runPrRiskPolicy(
+  facts: PrRiskFacts,
+  overrides: { disabledRules?: string[]; thresholds?: Partial<Thresholds> } = {},
+) {
+  const off = new Set(overrides.disabledRules);
+  const ev = evaluate(prRiskPolicy.rules.filter((r) => !off.has(r.id)), facts);
+  const detail = derivePrRisk(facts, ev, { ...T, ...overrides.thresholds });
   return { ev, detail, decision: presentPrRisk(detail, ev) };
 }
