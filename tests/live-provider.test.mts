@@ -571,3 +571,10 @@ test('a critical fact the model declares unknown holds the change, even in a val
   assert.deepEqual(held.requiredActions, ['Confirm tests, migration, auth and payment impact before merging']);
   assert.equal(MODES['pr-risk'].run({ ...facts, unknowns: [] }).decision.headline, 'SHIP');
 });
+
+test('an empty bug-triage reply is not filed as minor', async () => {
+  const { MODES } = await import('../src/lib/modes');
+  const run = MODES['bug-triage'].run({});
+  assert.equal(run.decision.headline, 'S3 / P2');
+  assert.ok(run.decision.requiredActions.some((a) => a.startsWith('Establish the environment')));
+});
