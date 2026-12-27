@@ -2,6 +2,8 @@ import type { FactCorrection } from '../types';
 import type { PullRequestContext } from './client';
 import { PATH } from './paths';
 
+const INLINE_RUST_TEST = /^\+\s*#\[(cfg\(test\)|(tokio::)?test)\]/m;
+
 /**
  * Replace what the model said with what GitHub already knows. The model reads
  * author-written text, so it must not be able to talk a structural fact down.
@@ -39,9 +41,12 @@ export function applyGitHubFacts(
   if (any(PATH.migration)) set('hasDatabaseMigration', true);
   if (any(PATH.dependency)) set('addsOrUpdatesDependencies', true);
 
-  // With a partial file list, "no test file seen" proves nothing.
-  if (any(PATH.test)) set('hasTests', true);
-  else if (complete) {
+  // A deleted test is not a test. With a partial file list, or tests written
+  // inside the source file (Rust), "no test file seen" proves nothing.
+  const testFile = pr.files.some((f) => f.status !== 'removed' && PATH.test.test(f.filename));
+  const inlineTest = pr.files.some((f) => f.filename.endsWith('.rs') && INLINE_RUST_TEST.test(f.patch ?? ''));
+  if (testFile) set('hasTests', true);
+  else if (complete && !inlineTest) {
     set('hasTests', false);
     set('testCoverageSignal', 'none');
   }

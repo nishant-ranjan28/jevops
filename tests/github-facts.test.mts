@@ -65,3 +65,15 @@ test('a real docs-only change keeps its label', () => {
   const { raw } = applyGitHubFacts(fooled, pr(['docs/guide.md', 'README.md']));
   assert.deepEqual(raw.changeTypes, ['docs']);
 });
+
+test('deleting a test file is not adding tests', () => {
+  const change = pr(['src/a.ts', 'tests/a.test.ts']);
+  change.files[1].status = 'removed';
+  assert.equal(applyGitHubFacts(fooled, change).raw.hasTests, false);
+});
+
+test('an inline Rust test leaves the model answer standing', () => {
+  const change = pr(['src/lib.rs']);
+  change.files[0].patch = '@@\n+#[cfg(test)]\n+mod tests {}\n';
+  assert.equal(applyGitHubFacts(fooled, change).raw.hasTests, true);
+});
