@@ -276,6 +276,15 @@ cp env.example .env.local
 
 Keys are read server-side only and never reach the browser.
 
+**Run it in Docker** (no Node needed):
+
+```bash
+docker compose up
+```
+
+The app is on <http://localhost:3000>, on the mock model unless `.env.local` provides keys. It
+listens on this machine only, because the app has no authentication.
+
 **Run it on a local model.** Any OpenAI-compatible server on your machine works, with no
 account and no key:
 
