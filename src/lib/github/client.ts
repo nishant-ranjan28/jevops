@@ -234,6 +234,22 @@ export async function fetchPullRequest(
   };
 }
 
+/** Numbers of the most recently updated merged pull requests, newest first. */
+export async function listMergedPullRequests(owner: string, repo: string, count: number): Promise<number[]> {
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls`;
+  const merged: number[] = [];
+  // Closed includes unmerged ones, so read a few pages until there are enough.
+  for (let page = 1; page <= 5 && merged.length < count; page++) {
+    const batch = await json<{ number?: number; merged_at?: string | null }[]>(
+      await request(`${base}?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`),
+    );
+    if (!Array.isArray(batch)) break;
+    for (const pull of batch) if (pull.merged_at && typeof pull.number === 'number') merged.push(pull.number);
+    if (batch.length < 100) break;
+  }
+  return merged.slice(0, count);
+}
+
 /** A file's text at a branch, or null when the repository does not have it. */
 export async function fetchRepoFile(
   ref: PullRequestRef,
