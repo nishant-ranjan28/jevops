@@ -3,7 +3,8 @@ import { decisionConfidence } from './jev/engine';
 import { mergeValidation, parseFields, type ValidationReport } from './jev/parse';
 import { computeDivergence } from './divergence';
 import { mockExplain } from './explain';
-import { fetchPullRequest, GitHubError, upsertPullRequestComment } from './github/client';
+import { fetchPullRequest, GitHubError, upsertPullRequestComment, type PullRequestContext } from './github/client';
+import { applyGitHubFacts } from './github/facts';
 import { formatPrComment, prCommentSetting } from './github/comment';
 import { buildPullRequestPrompt, toSummary } from './github/summarize';
 import { parsePullRequestUrl, type PullRequestRef } from './github/url';
@@ -188,6 +189,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
   let input = options.input;
   let pullRequest: PullRequestSummary | null = null;
   let prRef: PullRequestRef | null = null;
+  let prContext: PullRequestContext | null = null;
   let fetchMs: number | undefined;
 
   const { chain } = resolveProviderChain(providerOverride, modelOverride);
@@ -227,6 +229,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
     try {
       const context = await fetchPullRequest(parsed.ref, signal);
       prRef = parsed.ref;
+      prContext = context;
       pullRequest = toSummary(context);
       input = buildPullRequestPrompt(context);
       fetchMs = since(fetchStart);
@@ -397,11 +400,17 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
 
   /* ---------------------------------------------------------------- facts */
   yield { type: 'stage', stage: 'facts', status: 'start', label: stageLabel('facts') };
-  const run = definition.run(extraction.raw);
+  // Applied after the retry decision, so a miscount never costs a second model call.
+  const { raw, corrections } =
+    mode === 'pr-risk' && prContext
+      ? applyGitHubFacts(extraction.raw, prContext)
+      : { raw: extraction.raw, corrections: [] };
+  const run = definition.run(raw);
   const validation = mergeValidation(extraction.validation, run.validation, 'facts');
 
   yield {
     type: 'facts',
+    corrections,
     facts: run.facts,
     unknowns: run.unknowns,
     validation,
@@ -413,7 +422,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
     stage: 'facts',
     status: 'done',
     label: stageLabel('facts'),
-    detail: summariseValidation(validation),
+    detail: `${summariseValidation(validation)}${corrections.length ? ` · ${corrections.length} corrected by GitHub` : ''}`,
   };
 
   /* --------------------------------------------------------------- decide */
@@ -456,7 +465,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
       ...actions,
       degraded
         ? { id: 'pr-comment', title: 'Post decision as a PR comment', status: 'skipped', detail: 'Every configured model failed; the mock result is not posted' }
-        : await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta }, signal),
+        : await postPrComment(prRef, pullRequest, { decision: run.decision, trace: run.trace, divergence, meta, corrections }, signal),
     ];
   }
   const commentMs = since(actStart);
@@ -544,6 +553,7 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
     facts: run.facts,
     rawFacts: run.rawFacts,
     unknowns: run.unknowns,
+    corrections,
     validation,
     extractionConfidence: extraction.extractionConfidence,
     decisionConfidence: confidence,

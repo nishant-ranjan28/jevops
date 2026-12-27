@@ -7,6 +7,7 @@
  * deliberately over-optimistic in its recommendation: that is what makes the
  * LLM-vs-Jev divergence visible in the demo.
  */
+import { PATH } from '../github/paths';
 import type { LlmRecommendation, ModeId, Stance } from '../types';
 
 export interface MockExtraction {
@@ -90,19 +91,6 @@ function prSections(input: string): PrSections {
     .filter((path): path is string => path !== undefined);
   return { header: input.slice(0, description), prose: `${firstLine(input)}\n${body}`, files };
 }
-
-/** What a changed path says about the change, whatever its contents. */
-const PATH = {
-  migration: /(^|\/)(migrations?|migrate|alembic|flyway|liquibase)\/|\.sql$/i,
-  test: /(^|\/)(tests?|__tests__|specs?|e2e|fixtures)\/|[._-](test|spec)\.[^/]+$|(^|\/)test_[^/]+\.py$/i,
-  docs: /\.(md|mdx|rst|adoc)$|(^|\/)docs\/|(^|\/)(license|notice)[^/]*$/i,
-  ci: /^\.github\/workflows\/|^\.gitlab-ci\.yml$|^\.circleci\/|(^|\/)jenkinsfile$|^action\.ya?ml$/i,
-  infra: /(^|\/)(dockerfile|docker-compose[^/]*\.ya?ml)$|(^|\/)(helm|k8s|kubernetes|terraform)\/|\.tf$/i,
-  dependency:
-    /(^|\/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|go\.(mod|sum)|cargo\.(toml|lock)|requirements[^/]*\.txt|poetry\.lock|pyproject\.toml|gemfile(\.lock)?|composer\.(json|lock))$/i,
-  auth: /(^|[/_.-])(auth(?!or)|login|session|oauth|jwt|crypto|password)/i,
-  payment: /(^|[/_.-])(payment|billing|stripe|checkout|invoice|refund)/i,
-};
 
 /** Named vulnerability classes. Bare "injection" would match dependency injection. */
 const SECURITY_FIX =

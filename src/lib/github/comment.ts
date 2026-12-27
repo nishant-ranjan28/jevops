@@ -1,5 +1,5 @@
 import type { FiredRule } from '../jev/engine';
-import { STANCE_LABEL, type AnalysisMeta, type Divergence, type JevDecision, type PullRequestSummary } from '../types';
+import { STANCE_LABEL, type AnalysisMeta, type Divergence, type FactCorrection, type JevDecision, type PullRequestSummary } from '../types';
 import { JEVOPS_COMMENT_MARKER } from './client';
 
 const REPO_URL = 'https://github.com/nishant-ranjan28/jevops';
@@ -48,6 +48,7 @@ export interface PrCommentInput {
   trace: FiredRule<string>[];
   divergence: Divergence;
   meta: Pick<AnalysisMeta, 'source' | 'servedBy' | 'model'>;
+  corrections?: FactCorrection[];
 }
 
 // Backslashes first, so an input "\|" cannot turn our escape into "\\|" (a
@@ -60,7 +61,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
  * decision always renders the same text (no timestamps, no model prose), and
  * it says plainly that the policy decided, not the model.
  */
-export function formatPrComment({ decision, trace, divergence, meta }: PrCommentInput): string {
+export function formatPrComment({ decision, trace, divergence, meta, corrections = [] }: PrCommentInput): string {
   const lines: string[] = [JEVOPS_COMMENT_MARKER];
 
   lines.push(
@@ -84,6 +85,13 @@ export function formatPrComment({ decision, trace, divergence, meta }: PrComment
       ? `The model's recommendation (${STANCE_LABEL[divergence.llmStance]}) matches the policy.`
       : `**The model disagreed.** It recommended ${STANCE_LABEL[divergence.llmStance]}; the policy returned ${STANCE_LABEL[divergence.jevStance]} (${divergence.delta > 0 ? 'stricter' : 'looser'}, Δ${signed(divergence.delta)}). The policy is authoritative.`,
   );
+
+  if (corrections.length) {
+    lines.push(
+      '',
+      `**Corrected from GitHub data:** ${corrections.map((c) => `\`${c.field}\` ${cell(c.model)} → ${cell(c.github)}`).join(', ')}`,
+    );
+  }
 
   if (decision.fields.length) {
     lines.push('', '| | |', '|---|---|', ...decision.fields.map((f) => `| ${cell(f.label)} | ${cell(f.value)} |`));

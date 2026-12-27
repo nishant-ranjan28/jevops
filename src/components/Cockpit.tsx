@@ -10,6 +10,7 @@ import {
   type AnalysisMeta,
   type Divergence,
   type ExecutedAction,
+  type FactCorrection,
   type FactRow,
   type JevDecision,
   type LlmRecommendation,
@@ -46,6 +47,7 @@ interface Analysis {
   facts: FactRow[];
   unknowns: string[];
   validation: ValidationReport | null;
+  corrections: FactCorrection[];
   extractionConfidence: number;
   llm: LlmRecommendation;
   decision: JevDecision | null;
@@ -63,6 +65,7 @@ function blankAnalysis(): Analysis {
     facts: [],
     unknowns: [],
     validation: null,
+    corrections: [],
     extractionConfidence: 0,
     llm: { stance: 'PROCEED', headline: '', rationale: '', confidence: 0 },
     decision: null,
@@ -161,6 +164,7 @@ export function Cockpit({
           facts: event.facts,
           unknowns: event.unknowns,
           validation: event.validation,
+          corrections: event.corrections,
           extractionConfidence: event.extractionConfidence,
           llm: event.llm,
         }));
@@ -564,6 +568,7 @@ export function Cockpit({
                   facts={analysis?.facts ?? []}
                   unknowns={analysis?.unknowns ?? []}
                   validation={analysis?.validation ?? null}
+                  corrections={analysis?.corrections ?? []}
                 />
               </>
             )}
