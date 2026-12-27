@@ -49,3 +49,7 @@ test('a long kebab-case name is not a key', () => {
   assert.deepEqual(filesAddingSecrets([file(css)]), []);
   assert.equal(filesAddingSecrets([file(`@@\n+k = "${'sk-' + 'aB3'.repeat(16)}"`)]).length, 1);
 });
+
+test('a credential on a removed line is still redacted', () => {
+  assert.equal(redactSecrets(`@@\n-${token}\n-${aws}`), '@@\n-[REDACTED SECRET]\n-[REDACTED SECRET]');
+});

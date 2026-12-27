@@ -13,7 +13,7 @@ const SECRET = new RegExp(
     'sk_live_[A-Za-z0-9]{24,}', // Stripe
     'xox[abprs]-[0-9A-Za-z-]{20,}', // Slack
     'AIza[0-9A-Za-z_-]{35}', // Google API key
-  ].map((p) => `(?<![A-Za-z0-9_-])(?:${p})`).join('|') + '|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----',
+  ].map((p) => `(?<![A-Za-z0-9_])(?:${p})`).join('|') + '|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----',
   'g',
 );
 
