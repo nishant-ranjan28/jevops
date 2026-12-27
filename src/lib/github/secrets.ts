@@ -7,13 +7,13 @@ const SECRET = new RegExp(
     'AKIA(?!IOSFODNN7EXAMPLE)[0-9A-Z]{16}', // AWS access key id (not the documented example)
     'gh[pousr]_[A-Za-z0-9]{36,}', // GitHub tokens
     'github_pat_[A-Za-z0-9_]{60,}',
-    'sk-(?:ant-|proj-|or-v1-)?[A-Za-z0-9_-]{32,}', // OpenAI, Anthropic, OpenRouter
+    'sk-(?:ant-|proj-|or-v1-)[A-Za-z0-9_-]{32,}', // Anthropic, OpenAI project, OpenRouter
+    'sk-[A-Za-z0-9]{32,}', // older OpenAI; no hyphens, so kebab-case names do not match
     'gsk_[A-Za-z0-9]{40,}', // Groq
     'sk_live_[A-Za-z0-9]{24,}', // Stripe
     'xox[abprs]-[0-9A-Za-z-]{20,}', // Slack
     'AIza[0-9A-Za-z_-]{35}', // Google API key
-    '-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----',
-  ].map((p) => `(?<![A-Za-z0-9_])(?:${p})`).join('|'),
+  ].map((p) => `(?<![A-Za-z0-9_-])(?:${p})`).join('|') + '|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----',
   'g',
 );
 

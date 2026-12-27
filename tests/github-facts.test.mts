@@ -77,3 +77,9 @@ test('an inline Rust test leaves the model answer standing', () => {
   change.files[0].patch = '@@\n+#[cfg(test)]\n+mod tests {}\n';
   assert.equal(applyGitHubFacts(fooled, change).raw.hasTests, true);
 });
+
+test('text the model invented is never echoed in a correction', () => {
+  const { corrections } = applyGitHubFacts({ filesChanged: '@someone [click](https://evil.example)', testCoverageSignal: '@x' }, pr(['src/a.ts']));
+  assert.ok(corrections.length >= 2);
+  assert.ok(corrections.every((c) => c.model === 'an invalid value'));
+});

@@ -194,7 +194,9 @@ export async function fetchPullRequest(
   }
 
   const rawFiles: RawFile[] = [];
-  for (let page = 1; page <= MAX_FILE_PAGES; page++) {
+  // Without a token GitHub allows 60 calls an hour; a cut list is already treated cautiously.
+  const pages = process.env.GITHUB_TOKEN?.trim() ? MAX_FILE_PAGES : 3;
+  for (let page = 1; page <= pages; page++) {
     const batch = await json<RawFile[]>(
       await request(`${base}/files?per_page=${FILE_PAGE_SIZE}${page > 1 ? `&page=${page}` : ''}`, signal),
     );

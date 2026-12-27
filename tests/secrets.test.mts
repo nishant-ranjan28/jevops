@@ -43,3 +43,9 @@ test('a private key is redacted whole, with or without its end line', () => {
   const cut = redactSecrets(`@@\n+${begin}\n+MIIEbody\n@@ -9 +9 @@\n+kept`);
   assert.equal(cut, '@@\n+[REDACTED SECRET]\n@@ -9 +9 @@\n+kept');
 });
+
+test('a long kebab-case name is not a key', () => {
+  const css = '@@\n+  --sk-loading-spinner-background-color-hover: red;\n+const a = "sk-circle-fade-dot-animation-delay-long";';
+  assert.deepEqual(filesAddingSecrets([file(css)]), []);
+  assert.equal(filesAddingSecrets([file(`@@\n+k = "${'sk-' + 'aB3'.repeat(16)}"`)]).length, 1);
+});

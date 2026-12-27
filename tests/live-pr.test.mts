@@ -472,3 +472,14 @@ test("the base branch's .jevops.json shapes the decision, and a broken one stops
   assert.ok(!events.some((e) => e.type === 'decision'));
   assert.ok(events.some((e) => e.type === 'error' && /\.jevops\.json: thresholds\.blockScore/.test(e.message)));
 });
+
+test('changed files are read page by page', async () => {
+  githubFiles = Array.from({ length: 100 }, (_, i) => ({ filename: `src/f${i}.ts`, status: 'modified' }));
+  try {
+    for await (const event of runAnalysis({ mode: 'pr-risk', input: '', prUrl: PR_URL })) void event;
+    assert.ok(githubCalls.some((c) => c.endsWith('/files?per_page=100&page=3')));
+    assert.ok(!githubCalls.some((c) => c.endsWith('&page=4')), 'no token, so it stops at three pages');
+  } finally {
+    githubFiles = null;
+  }
+});

@@ -122,7 +122,8 @@ so a change cannot loosen the rules that judge it. Every key is optional.
 
 `sensitivePaths` holds a change for security review (`*` stays within a folder, `**` crosses
 them). The thresholds are `blockScore`, `holdScore`, `stagedRolloutScore` and `featureFlagScore`.
-An invalid file fails the review rather than being ignored.
+An invalid file fails the review rather than being ignored. On a private repository the token needs
+`contents: read` to look for it. Without a `GITHUB_TOKEN` only the first 300 changed files are read.
 
 ### Try it on your history first
 
