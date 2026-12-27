@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Actions the app only simulates now show as `planned`, not `executed` or `queued`. Only the pull
+  request comment is ever `executed`.
 - Live PR review takes file and line counts, tests and docs-only status from GitHub's file list
   instead of from the model. Auth, payment, migration and dependency paths can raise a flag but
   never lower one. Each correction is shown in the cockpit and the PR comment.

@@ -229,7 +229,7 @@ export function DecisionTraceDrawer({
                       className={`mono mr-2 text-[10px] tracking-[0.1em] uppercase ${
                         action.status === 'executed'
                           ? 'text-good'
-                          : action.status === 'queued'
+                          : action.status === 'planned'
                             ? 'text-warn'
                             : 'text-dim'
                       }`}

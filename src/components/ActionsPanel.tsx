@@ -5,7 +5,7 @@ import { Dot, Panel, PanelHeader, type Tone } from './primitives';
 
 const STATUS_TONE: Record<ExecutedAction['status'], Tone> = {
   executed: 'good',
-  queued: 'warn',
+  planned: 'warn',
   skipped: 'neutral',
   failed: 'bad',
 };
@@ -19,7 +19,7 @@ export function ActionsPanel({
 }) {
   return (
     <Panel className="animate-[var(--animate-rise)]">
-      <PanelHeader title="Deterministic actions" meta="executed by the application, not by the model" />
+      <PanelHeader title="Deterministic actions" meta="chosen by the application, not by the model · planned ones are not sent anywhere" />
 
       <ul className="divide-y divide-[var(--color-line-soft)]">
         {actions.map((action) => (
@@ -34,7 +34,7 @@ export function ActionsPanel({
                   className={`mono text-[10px] tracking-[0.12em] uppercase ${
                     action.status === 'executed'
                       ? 'text-good'
-                      : action.status === 'queued'
+                      : action.status === 'planned'
                         ? 'text-warn'
                         : action.status === 'failed'
                           ? 'text-bad'
