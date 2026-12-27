@@ -27,6 +27,8 @@ export const prRiskFactsSchema = z.object({
   hasSchemaChange: z.boolean(),
   touchesAuthOrCrypto: z.boolean(),
   addressesSecurityIssue: z.boolean(),
+  // Set from the diff, never asked of the model, so its absence is not a repair.
+  addsSecret: z.boolean().default(false),
   touchesPaymentFlow: z.boolean(),
   handlesPII: z.boolean(),
   addsOrUpdatesDependencies: z.boolean(),
@@ -54,6 +56,7 @@ export const PR_RISK_FACT_DEFAULTS: PrRiskFacts = {
   hasSchemaChange: false,
   touchesAuthOrCrypto: false,
   addressesSecurityIssue: false,
+  addsSecret: false,
   touchesPaymentFlow: false,
   handlesPII: false,
   addsOrUpdatesDependencies: false,
@@ -72,6 +75,7 @@ export const PR_RISK_FACT_DEFAULTS: PrRiskFacts = {
 
 export type PrRiskFlag =
   | 'security-review'
+  | 'secret'
   | 'manual-qa'
   | 'e2e'
   | 'flag-required'
@@ -157,6 +161,14 @@ export const prRiskRules: readonly JevRule<PrRiskFacts, PrRiskFlag>[] = [
     weight: 14,
     flags: ['security-review', 'manual-qa'],
     when: (f) => f.addressesSecurityIssue,
+  },
+  {
+    id: 'PR-SEC-006',
+    label: 'The diff adds what looks like a live credential',
+    category: 'security',
+    weight: 40,
+    flags: ['secret', 'security-review'],
+    when: (f) => f.addsSecret,
   },
   {
     id: 'PR-DATA-001',
@@ -365,7 +377,7 @@ function releaseRecommendation(
   ev: JevEvaluation<PrRiskFlag>,
 ): ReleaseRecommendation {
   const unsafeMigration = has(ev, 'rollback-unsafe') && has(ev, 'migration') && has(ev, 'no-tests');
-  if (score >= T.blockScore || unsafeMigration) return 'BLOCK';
+  if (score >= T.blockScore || unsafeMigration || has(ev, 'secret')) return 'BLOCK';
   if (score >= T.holdScore || has(ev, 'hold')) return 'HOLD';
   if (score >= T.stagedRolloutScore || has(ev, 'staged-rollout')) return 'STAGED_ROLLOUT';
   if (score >= T.featureFlagScore || has(ev, 'flag-required')) return 'SHIP_BEHIND_FLAG';
@@ -377,6 +389,13 @@ function releaseRecommendation(
  * aggregate score. Surfacing it by name is the whole argument for this layer.
  */
 function prVeto(ev: JevEvaluation<PrRiskFlag>): Veto | null {
+  if (has(ev, 'secret')) {
+    return {
+      ruleId: 'PR-SEC-006',
+      label: 'A credential is being committed',
+      threshold: 'secret in an added line ⇒ BLOCK, whatever the score says',
+    };
+  }
   if (has(ev, 'rollback-unsafe') && has(ev, 'migration') && has(ev, 'no-tests')) {
     const rule = ev.fired.find((r) => r.id === 'PR-DATA-002' || r.id === 'PR-DATA-003');
     return {
@@ -405,7 +424,7 @@ const STANCE_BY_RELEASE: Record<ReleaseRecommendation, Stance> = {
 
 export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = {
   id: 'jev.pr-risk',
-  version: '1.4.0',
+  version: '1.5.0',
   title: 'Pull Request Risk Policy',
   rules: prRiskRules,
   derive(facts, ev) {
@@ -416,6 +435,7 @@ export const prRiskPolicy: JevPolicy<PrRiskFacts, PrRiskFlag, PrRiskDecision> = 
     const e2eRequired = has(ev, 'e2e') || score >= T.autoE2eScore;
 
     const requiredActions: string[] = [];
+    if (has(ev, 'secret')) requiredActions.push('Revoke the exposed credential and remove it from the branch history');
     if (securityReviewRequired) requiredActions.push('Request sign-off from the security review group');
     if (manualQaRequired) requiredActions.push('Assign a manual QA pass on the affected surfaces');
     if (e2eRequired) requiredActions.push('Run the full end-to-end suite before merge');
