@@ -137,14 +137,14 @@ function prActions(f: PrRiskFacts, d: PrRiskDecision): ExecutedAction[] {
     {
       id: 'status-check',
       title: 'Publish commit status check',
-      status: 'executed',
+      status: 'planned',
       detail: `jevops/risk → ${state} · ${d.riskLevel} (${d.riskScore}/100)`,
       payload: { context: 'jevops/risk', state, score: d.riskScore, level: d.riskLevel },
     },
     {
       id: 'labels',
       title: 'Apply pull-request labels',
-      status: 'executed',
+      status: 'planned',
       detail: [
         `risk:${d.riskLevel.toLowerCase()}`,
         `release:${d.releaseRecommendation.toLowerCase().replaceAll('_', '-')}`,
@@ -158,7 +158,7 @@ function prActions(f: PrRiskFacts, d: PrRiskDecision): ExecutedAction[] {
     {
       id: 'reviewers',
       title: 'Set required reviewer count',
-      status: 'executed',
+      status: 'planned',
       detail: `${d.requiredReviewers} reviewer(s)${d.securityReviewRequired ? ', one from the security group' : ''}`,
       payload: { required: d.requiredReviewers },
     },
@@ -169,7 +169,7 @@ function prActions(f: PrRiskFacts, d: PrRiskDecision): ExecutedAction[] {
       ? {
           id: 'e2e',
           title: 'Queue end-to-end suite',
-          status: 'queued',
+          status: 'planned',
           detail: `Full E2E run against ${f.touchedAreas.length ? f.touchedAreas.join(', ') : 'all'} surfaces`,
         }
       : { id: 'e2e', title: 'Queue end-to-end suite', status: 'skipped', detail: 'Policy did not require an E2E run' },
@@ -179,7 +179,7 @@ function prActions(f: PrRiskFacts, d: PrRiskDecision): ExecutedAction[] {
     actions.push({
       id: 'merge-lock',
       title: 'Engage merge lock',
-      status: 'executed',
+      status: 'planned',
       detail: 'Auto-merge disabled until the blocking policy conditions clear',
     });
   }
@@ -213,30 +213,30 @@ function bugActions(f: BugTriageFacts, d: BugTriageDecision): ExecutedAction[] {
     {
       id: 'ticket',
       title: 'Create triage ticket',
-      status: 'executed',
+      status: 'planned',
       detail: `[${d.severity}/${d.priority}] ${f.title.slice(0, 80)} — area: ${f.affectedArea}`,
       payload: { severity: d.severity, priority: d.priority, area: f.affectedArea },
     },
     {
       id: 'sla',
       title: 'Attach response SLA timer',
-      status: 'executed',
+      status: 'planned',
       detail: `First response due in ${d.responseSlaMinutes} minutes`,
       payload: { slaMinutes: d.responseSlaMinutes },
     },
     {
       id: 'qa',
       title: 'Select verification path',
-      status: 'executed',
+      status: 'planned',
       detail: d.qaPath.replaceAll('_', ' ').toLowerCase(),
     },
   ];
 
   actions.push(
     d.pageOncall
-      ? { id: 'page', title: 'Page on-call', status: 'executed', detail: `Paged: ${d.escalationTarget}` }
+      ? { id: 'page', title: 'Page on-call', status: 'planned', detail: `Paged: ${d.escalationTarget}` }
       : d.escalate
-        ? { id: 'page', title: 'Escalate', status: 'queued', detail: `Notified: ${d.escalationTarget}` }
+        ? { id: 'page', title: 'Escalate', status: 'planned', detail: `Notified: ${d.escalationTarget}` }
         : { id: 'page', title: 'Escalate', status: 'skipped', detail: 'Impact below the escalation threshold' },
   );
 
@@ -244,7 +244,7 @@ function bugActions(f: BugTriageFacts, d: BugTriageDecision): ExecutedAction[] {
     actions.push({
       id: 'embargo',
       title: 'Apply security embargo',
-      status: 'executed',
+      status: 'planned',
       detail: 'Ticket visibility restricted to the security group',
     });
   }
@@ -283,21 +283,21 @@ function deployActions(f: DeployGateFacts, d: DeployGateDecision): ExecutedActio
     {
       id: 'gate',
       title: 'Write deployment gate verdict',
-      status: 'executed',
+      status: 'planned',
       detail: `${f.service} → ${d.gate.replaceAll('_', ' ')} (pressure ${d.pressureScore}/100)`,
       payload: { service: f.service, gate: d.gate, pressure: d.pressureScore },
     },
     {
       id: 'traffic',
       title: 'Set traffic policy',
-      status: 'executed',
+      status: 'planned',
       detail: `Traffic share capped at ${d.maxTrafficPct}%`,
       payload: { maxTrafficPct: d.maxTrafficPct },
     },
     {
       id: 'soak',
       title: 'Arm monitoring window',
-      status: 'executed',
+      status: 'planned',
       detail: `Watching error rate and p95 for ${d.monitoringWindowMinutes} minutes`,
       payload: { minutes: d.monitoringWindowMinutes },
     },
@@ -307,22 +307,22 @@ function deployActions(f: DeployGateFacts, d: DeployGateDecision): ExecutedActio
     actions.push({
       id: 'rollback',
       title: 'Trigger rollback',
-      status: 'executed',
+      status: 'planned',
       detail: `Reverting ${f.service} to the last known-good revision`,
     });
     actions.push({
       id: 'pipeline-freeze',
       title: 'Freeze deploy pipeline',
-      status: 'executed',
+      status: 'planned',
       detail: `New deploys to ${f.service} blocked pending review`,
     });
   } else if (d.gate === 'HOLD') {
-    actions.push({ id: 'hold', title: 'Hold rollout', status: 'executed', detail: 'Promotion paused at the current traffic split' });
+    actions.push({ id: 'hold', title: 'Hold rollout', status: 'planned', detail: 'Promotion paused at the current traffic split' });
   }
 
   actions.push(
     d.pageOncall
-      ? { id: 'page', title: 'Page on-call', status: 'executed', detail: `Paged the on-call for ${f.service}` }
+      ? { id: 'page', title: 'Page on-call', status: 'planned', detail: `Paged the on-call for ${f.service}` }
       : { id: 'page', title: 'Page on-call', status: 'skipped', detail: 'No paging condition met' },
   );
 

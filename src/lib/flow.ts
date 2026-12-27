@@ -77,6 +77,7 @@ export function buildFlowNodes(input: {
   // "one field is missing, and nothing is missing".
   const unresolved = facts.length - resolved;
   const executed = actions.filter((a) => a.status === 'executed').length;
+  const planned = actions.filter((a) => a.status === 'planned').length;
   // `attempts` may be absent on a meta object from an older payload, so it
   // is normalised before use rather than optionally chained at each site.
   const attempts = meta?.attempts ?? [];
@@ -148,7 +149,7 @@ export function buildFlowNodes(input: {
       label: 'Actions',
       lane: 'jev',
       status: statusFrom(stages.act, actions.length > 0),
-      detail: actions.length > 0 ? `${executed}/${actions.length} executed` : 'none yet',
+      detail: actions.length > 0 ? `${planned} planned · ${executed} executed` : 'none yet',
     },
     {
       id: 'explanation',

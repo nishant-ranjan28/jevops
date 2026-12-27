@@ -471,13 +471,14 @@ export async function* runAnalysis(options: AnalyzeOptions): AsyncGenerator<Anal
   const commentMs = since(actStart);
   yield { type: 'actions', actions };
   const executed = actions.filter((a) => a.status === 'executed').length;
+  const planned = actions.filter((a) => a.status === 'planned').length;
   const failed = actions.filter((a) => a.status === 'failed').length;
   yield {
     type: 'stage',
     stage: 'act',
     status: 'done',
     label: stageLabel('act'),
-    detail: `${actions.length} actions · ${executed} executed${failed ? ` · ${failed} failed` : ''}`,
+    detail: `${actions.length} actions · ${planned} planned · ${executed} executed${failed ? ` · ${failed} failed` : ''}`,
   };
 
   /* -------------------------------------------------------------- explain */
