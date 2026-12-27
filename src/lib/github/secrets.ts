@@ -17,6 +17,13 @@ const SECRET = new RegExp(
   'g',
 );
 
+/**
+ * A whole key block, not just its header. Without an END line (a cut hunk) it
+ * runs to the next hunk or the end of the text.
+ */
+const PRIVATE_KEY_BLOCK =
+  /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z]+ )?PRIVATE KEY-----|(?=\n@@)|$)/g;
+
 /** Files whose added lines carry a credential. */
 export function filesAddingSecrets(files: { filename: string; patch?: string }[]): string[] {
   return files
@@ -26,5 +33,5 @@ export function filesAddingSecrets(files: { filename: string; patch?: string }[]
 
 /** Keep credentials out of anything sent to a model provider. */
 export function redactSecrets(text: string): string {
-  return text.replace(SECRET, '[REDACTED SECRET]');
+  return text.replace(PRIVATE_KEY_BLOCK, '[REDACTED SECRET]').replace(SECRET, '[REDACTED SECRET]');
 }

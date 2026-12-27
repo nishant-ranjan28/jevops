@@ -34,3 +34,12 @@ test('a committed credential blocks, whatever the model says', () => {
 test('pasted facts without the field are not counted as repaired', () => {
   assert.ok(!MODES['pr-risk'].run({}).validation.repairs.some((r) => r.field === 'addsSecret'));
 });
+
+test('a private key is redacted whole, with or without its end line', () => {
+  const begin = `-----BEGIN RSA ${'PRIVATE'} KEY-----`;
+  const end = `-----END RSA ${'PRIVATE'} KEY-----`;
+  const full = redactSecrets(`@@\n+${begin}\n+MIIEbody\n+${end}\n+after`);
+  assert.equal(full, '@@\n+[REDACTED SECRET]\n+after');
+  const cut = redactSecrets(`@@\n+${begin}\n+MIIEbody\n@@ -9 +9 @@\n+kept`);
+  assert.equal(cut, '@@\n+[REDACTED SECRET]\n@@ -9 +9 @@\n+kept');
+});
