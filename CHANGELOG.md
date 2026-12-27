@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows
 - Demo scenarios have keyboard shortcuts 1-5 (#49).
 - Patched vulnerable framework and lint dependencies (#50).
 
+### Security
+
+- Live PR review blocks a pull request whose added lines carry a recognisable credential (rule
+  `PR-SEC-006`, PR risk v1.5.0), and redacts credentials from the text sent to a model provider.
+  Only the files GitHub returns a patch for, within the first 100, are scanned.
+
 ### Changed
 
 - Actions the app only simulates now show as `planned`, not `executed` or `queued`. Only the pull

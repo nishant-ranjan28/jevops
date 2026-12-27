@@ -1,4 +1,5 @@
 import type { PullRequestContext } from './client';
+import { redactSecrets } from './secrets';
 import type { PullRequestSummary } from '../types';
 
 /**
@@ -24,7 +25,7 @@ export function buildPullRequestPrompt(pr: PullRequestContext): string {
 
   // Title first: it is the strongest single signal, and keyword-based
   // extraction (mock mode) reads the first line as the change title.
-  lines.push(pr.title);
+  lines.push(redactSecrets(pr.title));
   lines.push(`Pull request ${pr.url}`);
   lines.push(
     `Author: ${pr.author} · ${pr.headBranch} → ${pr.baseBranch} · state: ${pr.state}${
@@ -37,7 +38,7 @@ export function buildPullRequestPrompt(pr: PullRequestContext): string {
 
   lines.push('');
   lines.push('DESCRIPTION');
-  lines.push(pr.body.trim().length > 0 ? truncate(pr.body.trim(), MAX_BODY_CHARS) : '(empty)');
+  lines.push(pr.body.trim().length > 0 ? truncate(redactSecrets(pr.body.trim()), MAX_BODY_CHARS) : '(empty)');
 
   lines.push('');
   lines.push('CHANGED FILES');
@@ -60,7 +61,8 @@ export function buildPullRequestPrompt(pr: PullRequestContext): string {
   let included = 0;
   for (const file of pr.files) {
     if (!file.patch || budget <= 0) continue;
-    const patch = truncate(file.patch, Math.min(MAX_PATCH_CHARS_PER_FILE, budget));
+    // Redact before truncating, or a cut could leave half a key unmatched.
+    const patch = truncate(redactSecrets(file.patch), Math.min(MAX_PATCH_CHARS_PER_FILE, budget));
     lines.push(`--- ${file.filename}`);
     lines.push(patch);
     budget -= patch.length;
