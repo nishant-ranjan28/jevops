@@ -107,11 +107,16 @@ export async function runAction(pullRequest: string, failOn: string, signal?: Ab
   const threshold = FAIL_ON[key];
 
   let result: AnalysisResult | null = null;
+  const errors: string[] = [];
   for await (const event of runAnalysis({ mode: 'pr-risk', input: '', prUrl: pullRequest, signal })) {
-    if (event.type === 'error') return fail(event.message);
+    if (event.type === 'error') errors.push(event.message);
     if (event.type === 'result') result = event.result;
   }
-  if (!result?.pullRequest) return fail('The review ended without a decision.');
+  if (!result?.pullRequest) return fail(errors.at(-1) ?? 'The review ended without a decision.');
+  // A backup model answering is fine. Falling back to the keyword mock when a
+  // model was configured is not: the check must not pass on that.
+  if (errors.length && result.meta.source === 'mock') return fail(errors.join(' · '));
+  messages.push(...errors.map((text) => ({ level: 'warning' as const, text })));
 
   const { decision, trace, divergence, meta } = result;
   const comment = result.actions.find((a) => a.id === 'pr-comment');

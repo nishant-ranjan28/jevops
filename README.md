@@ -314,7 +314,8 @@ time against the Zod schema. A field that fails is replaced with the policy defa
 recorded as a *repair*, which the UI displays. A model that returns
 `canaryStatus: "on fire"` does not get to invent a canary state; it gets
 `canaryStatus: "unknown"` and a visible red line in the facts panel. A payload that is not an
-object at all defaults every field rather than throwing.
+object at all defaults every field rather than throwing. Defaulted fields count as unknowns, and
+PR risk and deployment gate hold a change whose critical facts are unknown.
 
 **3. The decision is computed, not generated.** `evaluate()` runs the rules, `derive()` turns
 score and flags into a typed decision. The model's stance is not an input to either.

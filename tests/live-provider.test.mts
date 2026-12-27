@@ -543,3 +543,31 @@ test('a clean run records a single successful attempt', async () => {
   assert.equal(result.meta.servedBy, 'groq');
   assert.deepEqual(result.meta.attempts, [{ provider: 'groq', status: 'ok' }]);
 });
+
+for (const [mode, headline, rule] of [
+  ['pr-risk', 'HOLD', 'PR-PROC-003'],
+  ['deploy-gate', 'HOLD', 'DEP-PROC-002'],
+] as const) {
+  test(`${mode}: an empty model reply holds instead of passing`, async () => {
+    process.env.OPENROUTER_API_KEY = 'test-key';
+    process.env.OPENROUTER_BASE_URL = baseUrl;
+    extractionResponse = '{}';
+    let result: AnalysisResult | undefined;
+    for await (const event of runAnalysis({ mode, input: 'Ship the change.' })) {
+      if (event.type === 'result') result = event.result;
+    }
+    assert.equal(result?.decision.headline, headline);
+    assert.ok(result?.trace.some((r) => r.id === rule));
+    assert.ok(result?.unknowns.length);
+  });
+}
+
+test('a critical fact the model declares unknown holds the change, even in a valid payload', async () => {
+  const { PR_RISK_FACT_DEFAULTS } = await import('../src/lib/jev/policies/pr-risk');
+  const { MODES } = await import('../src/lib/modes');
+  const facts = { ...PR_RISK_FACT_DEFAULTS, hasTests: true, unknowns: ['hasTests'] };
+  const held = MODES['pr-risk'].run(facts).decision;
+  assert.equal(held.headline, 'HOLD');
+  assert.deepEqual(held.requiredActions, ['Confirm tests, migration, auth and payment impact before merging']);
+  assert.equal(MODES['pr-risk'].run({ ...facts, unknowns: [] }).decision.headline, 'SHIP');
+});

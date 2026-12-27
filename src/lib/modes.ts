@@ -95,6 +95,15 @@ function row(
 
 const list = (arr: string[]) => (arr.length ? arr.join(', ') : '—');
 
+/** Free-text fields: repairing one says nothing about the change. */
+const NOT_A_SIGNAL = ['title', 'summary', 'service', 'unknowns'];
+
+/** A field the schema gate had to default is unknown, and the policy must see that. */
+function markRepaired(facts: { unknowns: string[] }, validation: ValidationReport): void {
+  const repaired = validation.repairs.map((r) => r.field).filter((f) => !NOT_A_SIGNAL.includes(f));
+  facts.unknowns = [...new Set([...facts.unknowns, ...repaired])];
+}
+
 /* --------------------------------------------------------------- PR risk */
 
 function prFactRows(f: PrRiskFacts): FactRow[] {
@@ -447,6 +456,7 @@ Shared library used by every service.`,
     run: (raw) => {
       const validateStart = performance.now();
       const { value: facts, validation } = parseFields(prRiskFactsSchema, PR_RISK_FACT_DEFAULTS, raw);
+      markRepaired(facts, validation);
       const validateMs = since(validateStart);
 
       const decideStart = performance.now();
@@ -517,6 +527,7 @@ Cosmetic only, seen once on a local development build by a QA engineer. There is
     run: (raw) => {
       const validateStart = performance.now();
       const { value: facts, validation } = parseFields(bugTriageFactsSchema, BUG_TRIAGE_FACT_DEFAULTS, raw);
+      markRepaired(facts, validation);
       const validateMs = since(validateStart);
 
       const decideStart = performance.now();
@@ -592,6 +603,7 @@ Full dashboards, alerting and tracing in place. Rollback plan to the known-good 
     run: (raw) => {
       const validateStart = performance.now();
       const { value: facts, validation } = parseFields(deployGateFactsSchema, DEPLOY_GATE_FACT_DEFAULTS, raw);
+      markRepaired(facts, validation);
       const validateMs = since(validateStart);
 
       const decideStart = performance.now();
