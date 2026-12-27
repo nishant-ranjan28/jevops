@@ -16,8 +16,8 @@ All notable changes to this project are documented here. The format follows
 
 - PR risk and deployment gate passed (`SHIP` / `ALLOW`) when the model returned nothing usable.
   Defaulted fields now count as unknowns, and new rules `PR-PROC-003` and `DEP-PROC-002` hold the
-  change when critical facts are unresolved. Both policies are v1.4.0. Bug triage now sees defaulted
-  fields as unknowns too, but an empty reply there still returns S4 / P3.
+  change when critical facts are unresolved. Both policies are v1.4.0. Bug triage v1.2.0 no longer grades
+  a report S4 when both its environment and customer impact are unknown; it is at least S3 / P2.
 - The GitHub Action failed the check when one provider errored even though a backup model
   answered. It now warns. It still fails when every configured model fails.
 
