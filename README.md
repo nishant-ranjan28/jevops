@@ -124,6 +124,16 @@ so a change cannot loosen the rules that judge it. Every key is optional.
 them). The thresholds are `blockScore`, `holdScore`, `stagedRolloutScore` and `featureFlagScore`.
 An invalid file fails the review rather than being ignored.
 
+### Try it on your history first
+
+```bash
+npm run backtest -- owner/repo 20
+```
+
+Prints what the policy would have said about the last 20 merged pull requests, as a Markdown
+table. It only reads. Set `GITHUB_TOKEN` for more than a few, and a model key for a real read of
+each change; without one the keyword mock is used and the rows say so.
+
 ### Posting the decision as a PR comment (opt-in)
 
 A self-hosted JevOps can post its decision on the reviewed pull request: the verdict, the

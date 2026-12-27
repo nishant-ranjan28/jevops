@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `npm run backtest -- owner/repo 20` reports what the policy would have said about recently merged
+  pull requests, without writing anything.
 - Copy a decision trace as Markdown or JSON from the trace drawer (#22).
 - Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
   score thresholds and mark sensitive paths (`PR-REPO-001`). PR risk v1.6.0.
