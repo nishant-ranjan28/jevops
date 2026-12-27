@@ -80,7 +80,8 @@ test('veto order is explicit and score placeholders are deterministic', () => {
   assert.equal(policyVeto([scoreVeto], { ...ev, score: 79 }), null);
 });
 
-// Golden digest captured from the original TypeScript policy before migration.
+// Golden digest captured from the original TypeScript policy before migration,
+// recaptured at v1.2.0 (only the version string differs for these cases).
 // Covers every single-field value, threshold boundaries, and seeded combinations.
 function parityCases(): BugTriageFacts[] {
   const values = {
@@ -113,6 +114,6 @@ function parityCases(): BugTriageFacts[] {
 test('bug-triage decisions and traces remain byte-for-byte identical to the original policy', () => {
   const serialized = JSON.stringify(parityCases().map(runBugTriagePolicy));
   const digest = createHash('sha256').update(serialized).digest('hex');
-  assert.equal(digest, '917181eaa5ae6659471f99dd1c5c9ee9c47765395e8c4122983e6909c2005aab');
+  assert.equal(digest, '4a5156ecf3061dae9865cd2d633a35b9437dde33fa9c1b37061dd87fa1ff991c');
   assert.equal(JSON.stringify(parityCases().map(runBugTriagePolicy)), serialized);
 });

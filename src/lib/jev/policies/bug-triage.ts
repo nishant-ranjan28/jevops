@@ -138,7 +138,10 @@ export const bugTriagePolicy: JevPolicy<BugTriageFacts, BugTriageFlag, BugTriage
   rules: bugTriageRules,
   derive(facts, ev) {
     const score = ev.score;
-    const severity = severityOf(score);
+    // With neither where it happens nor who it hits, a low score means "not assessed", not "minor".
+    const unassessed = facts.unknowns.includes('environment') && facts.unknowns.includes('customerImpact');
+    const scored = severityOf(score);
+    const severity = unassessed && scored === 'S4' ? 'S3' : scored;
     const priority = PRIORITY_BY_SEVERITY[severity];
     const pageOncall = score >= T.pageScore || has(ev, 'page-oncall');
     const escalate = pageOncall || score >= T.escalateScore || has(ev, 'escalate');
@@ -161,6 +164,7 @@ export const bugTriagePolicy: JevPolicy<BugTriageFacts, BugTriageFlag, BugTriage
     if (has(ev, 'regression-owner')) requiredActions.push('Identify the introducing release and assign its author');
     if (has(ev, 'hotfix')) requiredActions.push('Prepare a hotfix branch off the current release tag');
     if (has(ev, 'needs-repro')) requiredActions.push('Collect reproduction steps, traces, and session identifiers');
+    if (unassessed) requiredActions.push('Establish the environment and customer impact before backlogging this');
     if (requiredActions.length === 0) requiredActions.push('File into the normal backlog with the derived priority');
 
     return {

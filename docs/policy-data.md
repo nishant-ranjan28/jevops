@@ -68,4 +68,4 @@ The existing policy tests remain unchanged. A golden SHA-256 digest captured
 from the original TypeScript bug-triage policy verifies serialized evaluation,
 typed detail, and presentation across all single-field variants plus 1,000
 seeded combinations. The same cases are run twice to verify reproducibility.
-Policy version 1.1.0 is retained because outputs are unchanged.
+The digest was recaptured at policy version 1.2.0.
