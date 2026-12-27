@@ -158,7 +158,7 @@ test('each completed stage reports its own real measurement', () => {
   assert.match(byId(nodes, 'schema').detail, /23\/24 accepted · 1 repaired · 1 retry/);
   assert.match(byId(nodes, 'rules').detail, /24 evaluated · 1 fired/);
   assert.match(byId(nodes, 'decision').detail, /SHIP · 5\/100 · veto PR-DATA-002/);
-  assert.match(byId(nodes, 'actions').detail, /1\/2 executed/);
+  assert.match(byId(nodes, 'actions').detail, /0 planned · 1 executed/);
   assert.match(byId(nodes, 'explanation').detail, /live · informational only/);
 });
 

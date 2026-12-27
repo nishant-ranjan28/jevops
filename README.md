@@ -178,7 +178,7 @@ This repository runs the action on its own pull requests (`.github/workflows/jev
 
 **Pipeline rail** — all six stages (the first is `Fetch pull request` in a live review) with a live status indicator and the real output of each
 one: input size, provider and latency, `23/23 fields accepted`, `21 rules evaluated · 4 fired`,
-`6 actions · 5 executed`, explanation latency. Each stage is labelled with its actor
+`6 actions · 5 planned · 0 executed`, explanation latency. Each stage is labelled with its actor
 (`YOU`, `LLM`, `SCHEMA`, `JEV`, `APP`) so the division of labour is legible at a glance.
 
 **LIVE vs MOCK, always** — a badge in the header states which model produced what you are
