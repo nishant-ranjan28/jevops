@@ -158,6 +158,7 @@ export interface AnalysisResult {
   facts: FactRow[];
   rawFacts: Record<string, unknown>;
   unknowns: string[];
+  corrections: FactCorrection[];
   validation: ValidationReport;
   extractionConfidence: number;
   decisionConfidence: number;
@@ -181,6 +182,13 @@ export interface StageDescriptor {
   id: StageId;
   label: string;
   actor: 'YOU' | 'GITHUB' | 'LLM' | 'SCHEMA' | 'JEV' | 'APP';
+}
+
+/** A fact the model got wrong and GitHub's own data replaced. */
+export interface FactCorrection {
+  field: string;
+  model: string;
+  github: string;
 }
 
 export type StageId = 'input' | 'fetch' | 'analyze' | 'facts' | 'decide' | 'act' | 'explain';
@@ -220,6 +228,7 @@ export type AnalysisEvent =
   | { type: 'stage'; stage: StageId; status: StageStatus; label: string; detail?: string }
   | {
       type: 'facts';
+      corrections: FactCorrection[];
       facts: FactRow[];
       unknowns: string[];
       validation: ValidationReport;
