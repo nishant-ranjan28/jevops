@@ -6,6 +6,17 @@ import { filesAddingSecrets } from './secrets';
 
 const INLINE_RUST_TEST = /^\+\s*#\[(cfg\(test\)|(tokio::)?test)\]/m;
 
+const WORDS = new Set(['none', 'partial', 'strong', 'unknown', 'docs', 'test']);
+
+/**
+ * What the model said, for display. This runs before the schema gate and ends up
+ * in a PR comment, so anything but a number, boolean or known word is withheld.
+ */
+function describe(value: unknown): string {
+  const safe = (v: unknown) => typeof v === 'boolean' || typeof v === 'number' || (typeof v === 'string' && WORDS.has(v));
+  return safe(value) || (Array.isArray(value) && value.every(safe)) ? JSON.stringify(value) : 'an invalid value';
+}
+
 /**
  * Replace what the model said with what GitHub already knows. The model reads
  * author-written text, so it must not be able to talk a structural fact down.
@@ -32,7 +43,7 @@ export function applyGitHubFacts(
     if (JSON.stringify(out[field]) === JSON.stringify(value)) return;
     // A field the model never sent is filled in, not "corrected".
     if (out[field] !== undefined && out[field] !== null) {
-      corrections.push({ field, model: JSON.stringify(out[field]), github: JSON.stringify(value) });
+      corrections.push({ field, model: describe(out[field]), github: JSON.stringify(value) });
     }
     out[field] = value;
   };
