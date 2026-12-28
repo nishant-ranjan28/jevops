@@ -124,7 +124,7 @@ function useOpenRouter() {
   process.env.LLM_PROVIDER = 'openrouter';
   process.env.OPENROUTER_API_KEY = 'test-or-key';
   process.env.OPENROUTER_BASE_URL = baseUrl;
-  process.env.OPENROUTER_MODEL = 'anthropic/claude-3.5-sonnet';
+  process.env.OPENROUTER_MODEL = 'openai/gpt-4o';
 }
 
 async function analyze(mode: 'deploy-gate' | 'pr-risk', input: string) {
@@ -198,7 +198,7 @@ test('OpenRouter: same transport, its own key, model and attribution headers', a
   assert.equal(result.meta.source, 'live');
   assert.equal(result.meta.provider, 'openrouter');
   assert.equal(requests[0].authorization, 'Bearer test-or-key');
-  assert.equal(requests[0].body.model, 'anthropic/claude-3.5-sonnet');
+  assert.equal(requests[0].body.model, 'openai/gpt-4o');
   assert.equal(requests[0].headers['x-title'], 'JevOps');
 });
 
