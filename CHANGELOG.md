@@ -6,47 +6,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Policy versions: PR risk 1.6.0, deployment gate 1.4.0, bug triage 1.2.0. Some changes that passed
+before are now held or blocked.
+
 ### Added
 
-- Dockerfile and `docker compose up` quickstart (#17).
+- Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
+  score thresholds and mark sensitive paths (`PR-REPO-001`).
 - `npm run backtest -- owner/repo 20` reports what the policy would have said about recently merged
   pull requests, without writing anything.
 - Copy a decision trace as Markdown or JSON from the trace drawer (#22).
-- Per-repository policy: `.jevops.json` on the pull request's base branch can disable rules, change
-  score thresholds and mark sensitive paths (`PR-REPO-001`). PR risk v1.6.0.
-- Live PR review reads every changed file (up to GitHub's limit of 3000), not only the first 100.
-
-### Added
-
+- Dockerfile and `docker compose up` quickstart (#17).
 - Bug triage rules, weights, thresholds and vetoes load from validated JSON (#48).
-
-### Also
-
 - Demo scenarios have keyboard shortcuts 1-5 (#49).
-- Patched vulnerable framework and lint dependencies (#50).
-
-### Security
-
-- Live PR review blocks a pull request whose added lines carry a recognisable credential (rule
-  `PR-SEC-006`, PR risk v1.5.0), and redacts credentials from the text sent to a model provider.
-  Only the files GitHub returns a patch for are scanned.
 
 ### Changed
 
-- Actions the app only simulates now show as `planned`, not `executed` or `queued`. Only the pull
-  request comment is ever `executed`.
 - Live PR review takes file and line counts, tests and docs-only status from GitHub's file list
   instead of from the model. Auth, payment, migration and dependency paths can raise a flag but
   never lower one. Each correction is shown in the cockpit and the PR comment.
+- Live PR review reads every changed file, up to GitHub's limit of 3000 (300 without a token), not
+  only the first 100.
+- Actions the app only simulates now show as `planned`, not `executed` or `queued`. Only the pull
+  request comment is ever `executed`.
 
 ### Fixed
 
 - PR risk and deployment gate passed (`SHIP` / `ALLOW`) when the model returned nothing usable.
   Defaulted fields now count as unknowns, and new rules `PR-PROC-003` and `DEP-PROC-002` hold the
-  change when critical facts are unresolved. Both policies are v1.4.0. Bug triage v1.2.0 no longer grades
-  a report S4 when both its environment and customer impact are unknown; it is at least S3 / P2.
+  change when critical facts are unresolved.
+- Bug triage no longer grades a report S4 when both its environment and customer impact are
+  unknown; it is at least S3 / P2.
 - The GitHub Action failed the check when one provider errored even though a backup model
   answered. It now warns. It still fails when every configured model fails.
+
+### Security
+
+- Live PR review blocks a pull request whose added lines carry a recognisable credential (rule
+  `PR-SEC-006`), and redacts credentials from the text sent to a model provider. Only the files
+  GitHub returns a patch for are scanned.
+- Patched vulnerable framework and lint dependencies (#50).
 
 ## [0.2.0] - 2026-10-16
 
@@ -114,7 +115,8 @@ First public release.
 
 - Jev's stance in the conflict banner rendered near-black on the dark background (#24).
 
-[Unreleased]: https://github.com/nishant-ranjan28/jevops/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/nishant-ranjan28/jevops/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/nishant-ranjan28/jevops/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nishant-ranjan28/jevops/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/nishant-ranjan28/jevops/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nishant-ranjan28/jevops/releases/tag/v0.1.0
